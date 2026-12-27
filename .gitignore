@@ -1,0 +1,12 @@
+# Secrets: never upload
+.env
+
+# Local setup and caches
+.venv/
+__pycache__/
+clean.pkl
+mlflow.db
+mlruns/
+
+# Raw dataset (download it from UCI instead; see README)
+*.xlsx
