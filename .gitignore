@@ -4,6 +4,7 @@
 # Local setup and caches
 .venv/
 __pycache__/
+.pytest_cache/
 clean.pkl
 mlruns/
 

@@ -1,0 +1,8 @@
+.venv
+.git
+__pycache__
+*.xlsx
+clean.pkl
+mlflow.db
+mlruns
+.env

@@ -16,7 +16,7 @@ except Exception:
 
 
 @st.cache_data
-def load():
+def load(version):                       # reloads whenever the file changes
     df = pd.read_csv("scored_customers.csv")
     for c in ["reason_1", "reason_2", "reason_3"]:
         df[c] = df[c].fillna("")
@@ -33,7 +33,7 @@ def predict(payload):
     return score(payload)
 
 
-df = load()
+df = load(os.path.getmtime("scored_customers.csv"))
 targets = df[df["target"]]
 estimated = targets["expected_saving"].sum() - 5 * len(targets)
 realised = (targets["churned"] * 0.20 * targets["value_90d"] - 5).sum()
