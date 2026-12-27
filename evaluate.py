@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from train import load, scores
+from train import load, predict_churn, scores
 from analysis import BLUE, INK, INK2, finish   # same chart style as Day 2
 
 # ---- Business assumptions (state these in your README) ----
@@ -61,12 +61,16 @@ def main():
     X, y = load("test")
 
     # 1. Final, honest test scores
-    p_xgb = m["xgb"].predict_proba(X)[:, 1]
+    p_raw = m["xgb"].predict_proba(X)[:, 1]
+    p_xgb = predict_churn(m, X)          # calibrated, used for all decisions below
     p_lr = m["logreg"].predict_proba(X)[:, 1]
     p_rule = X["recency_days"] / X["recency_days"].max()
     print(f"TEST RESULTS (churn rate {y.mean():.1%})")
     print(f"{'Model':<22}{'PR-AUC':>8}{'ROC-AUC':>9}{'Brier':>8}")
-    for name, p in [("Recency rule", p_rule), ("Logistic regression", p_lr), ("XGBoost", p_xgb)]:
+    rows = [("Recency rule", p_rule), ("Logistic regression", p_lr), ("XGBoost", p_raw)]
+    if "calibrator" in m:
+        rows.append(("XGBoost (calibrated)", p_xgb))
+    for name, p in rows:
         s = scores(y, p)
         print(f"{name:<22}{s['pr_auc']:>8.3f}{s['roc_auc']:>9.3f}{s['brier']:>8.3f}")
 

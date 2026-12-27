@@ -19,6 +19,7 @@ NEAREST_SNAPSHOT = {1: 12, 2: 3, 3: 3, 4: 3, 5: 6, 6: 6, 7: 6, 8: 9, 9: 9, 10: 9
 
 _models = joblib.load("models.joblib")
 MODEL, FEATURES = _models["xgb"], _models["features"]
+CALIBRATOR = _models.get("calibrator")   # isotonic, fitted on validation data
 
 
 def score(c: dict) -> dict:
@@ -33,6 +34,8 @@ def score(c: dict) -> dict:
     X = pd.DataFrame([row])[FEATURES]
 
     p = float(MODEL.predict_proba(X)[0, 1])
+    if CALIBRATOR is not None:
+        p = float(CALIBRATOR.predict([p])[0])
     value = row["spend"] / max(row["tenure_days"], 90) * 90
     contribs = MODEL.get_booster().predict(xgb.DMatrix(X), pred_contribs=True)[0, :-1]
     customer = [j for j, f in enumerate(FEATURES) if not f.startswith("q_")]  # skip season

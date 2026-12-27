@@ -9,7 +9,10 @@ import requests
 import streamlit as st
 
 st.set_page_config(page_title="Churn and Retention Dashboard", layout="wide")
-API_URL = os.getenv("API_URL", "")          # set when the API is deployed
+try:                                         # Streamlit Cloud secrets, then env var
+    API_URL = st.secrets.get("API_URL", "") or os.getenv("API_URL", "")
+except Exception:
+    API_URL = os.getenv("API_URL", "")
 
 
 @st.cache_data
@@ -95,6 +98,8 @@ with tab2:
                 x.metric("Churn risk", f"{res['churn_probability']:.0%}")
                 y.metric("Value per 90 days", f"£{res['value_90d']:,.0f}")
                 z.metric("Expected saving if contacted", f"£{res['expected_saving']:,.2f}")
+                st.caption("Scored by the live prediction API" if API_URL
+                           else "Scored locally (no API address set)")
                 if res["top_reasons"]:
                     st.write("**Main reasons for the risk:** " + ", ".join(res["top_reasons"]))
                 st.write("**Recommendation:** " + ("contact this customer"
@@ -105,6 +110,9 @@ with tab2:
 with tab3:
     st.subheader("What the analysis found")
     figs = [("targeting_value", "Value of each targeting strategy"),
+            ("budget_sensitivity", "Value by campaign size"),
+            ("profit_sensitivity", "Profit under different assumptions"),
+            ("calibration", "Probability calibration"),
             ("feature_importance", "What drives predictions"),
             ("cohort_retention", "Cohort retention"),
             ("churn_by_orders", "Churn by order history"),

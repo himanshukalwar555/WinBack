@@ -7,6 +7,7 @@ import os
 
 import pandas as pd
 from fastapi import FastAPI, Query
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from scoring import score
@@ -36,6 +37,11 @@ def load_customers() -> pd.DataFrame:
             _engine = engine_from_env()
         return pd.read_sql("SELECT * FROM scored_customers", _engine)
     return pd.read_csv("scored_customers.csv")
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/docs")
 
 
 @app.get("/health")

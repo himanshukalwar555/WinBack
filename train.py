@@ -33,6 +33,13 @@ def load(split):
     return df[FEATURES], df["churned"]
 
 
+def predict_churn(models, X):
+    """Calibrated churn probability if a calibrator exists, else raw XGBoost."""
+    p = models["xgb"].predict_proba(X)[:, 1]
+    cal = models.get("calibrator")
+    return cal.predict(p) if cal is not None else p
+
+
 def scores(y, p):
     return {"pr_auc": average_precision_score(y, p),
             "roc_auc": roc_auc_score(y, p),
