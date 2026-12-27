@@ -24,6 +24,16 @@ def load(version):                       # reloads whenever the file changes
     return df
 
 
+def draft_email(customer_id, row):
+    if API_URL:
+        r = requests.post(f"{API_URL}/winback-email/{customer_id}", timeout=90)
+        if r.status_code != 200:
+            raise RuntimeError(r.json().get("detail", f"Error {r.status_code}"))
+        return r.json()
+    from winback import generate_email
+    return generate_email(row)
+
+
 def predict(payload):
     if API_URL:
         r = requests.post(f"{API_URL}/predict", json=payload, timeout=90)
@@ -73,6 +83,22 @@ with tab1:
                        targets[cols].drop(columns="risk_pct").assign(
                            churn_probability=targets["churn_probability"]).to_csv(index=False),
                        "contact_list.csv")
+
+    st.subheader("Draft a win-back email with AI")
+    st.caption("Gemini writes a short email based on the customer's churn signals. "
+               "Always review it before sending.")
+    pick = st.selectbox("Customer", targets["Customer ID"].astype(int).head(50).tolist())
+    if st.button("Draft email"):
+        row = targets[targets["Customer ID"].astype(int) == pick].iloc[0].to_dict()
+        with st.spinner("Writing (the API may take up to a minute to wake up)..."):
+            try:
+                email = draft_email(pick, row)
+                for issue in email.get("needs_review", []):
+                    st.warning(f"Check before sending: the draft may mention {issue}.")
+                st.text_input("Subject", email["subject"])
+                st.text_area("Email", email["body"], height=220)
+            except Exception as e:
+                st.warning(str(e))
 
 with tab2:
     st.subheader("Predict churn for one customer")

@@ -6,11 +6,12 @@ Then open http://127.0.0.1:8000/docs to try it.
 import os
 
 import pandas as pd
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from scoring import score
+from winback import EmailError, generate_email
 
 app = FastAPI(title="Churn Prediction API", version="1.0")
 DATABASE_URL = os.getenv("DATABASE_URL")   # set on Day 5B; CSV is used until then
@@ -61,3 +62,16 @@ def customers(limit: int = Query(20, ge=1, le=500), target_only: bool = True):
         df = df[df["target"].astype(bool)]
     df = df.sort_values("expected_saving", ascending=False).head(limit)
     return df.fillna("").to_dict(orient="records")
+
+
+@app.post("/winback-email/{customer_id}")
+def winback_email(customer_id: int):
+    """Draft a personal win-back email for one customer, using Gemini."""
+    df = load_customers()
+    row = df[df["Customer ID"].astype(int) == customer_id]
+    if row.empty:
+        raise HTTPException(404, "Customer not found")
+    try:
+        return generate_email(row.iloc[0].fillna("").to_dict())
+    except EmailError as e:
+        raise HTTPException(503, str(e))
